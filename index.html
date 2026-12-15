@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f5fa">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FocusFlow">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>FocusFlow</title>
+<script>
+(function () {
+  try {
+    var mode = localStorage.getItem("focusflow.theme") || "auto", h = new Date().getHours();
+    document.documentElement.setAttribute("data-theme", mode === "auto" ? (h >= 6 && h < 18 ? "light" : "dark") : mode);
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="style.css">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="FocusFlow">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <p class="brand">FocusFlow</p>
+    <div class="topbar-tools">
+      <label class="accent-picker">Accent
+        <select id="accentSelect" aria-label="Accent colour"><option value="teal">Teal</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="pink">Pink</option></select>
+      </label>
+      <div class="theme-switch" role="group" aria-label="Theme">
+        <button type="button" data-mode="auto" aria-pressed="true"><span class="ic" data-icon="contrast"></span></button>
+        <button type="button" data-mode="light" aria-pressed="false"><span class="ic" data-icon="sun"></span></button>
+        <button type="button" data-mode="dark" aria-pressed="false"><span class="ic" data-icon="moon"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1 id="greeting">Hello</h1>
+    <p id="dateTime"></p>
+    <div id="quote" class="quote"></div>
+  </section>
+
+  <section class="surface today-card" aria-label="Today’s progress">
+    <div class="progress"><div id="progressBar"></div></div>
+    <p id="progressText" class="progress-text"></p>
+    <p id="streakText" class="streak"></p>
+    <div class="daily-growth">
+      <div class="goal-card">
+        <div class="goal-ring" id="goalRing" role="img" aria-label="Daily goal progress">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="goal-track" cx="50" cy="50" r="42"></circle><circle class="goal-value" id="goalCircle" cx="50" cy="50" r="42"></circle></svg>
+          <div class="goal-center"><b id="goalPercent">0%</b><small id="goalProgress">0 / 3</small></div>
+        </div>
+        <div class="goal-copy">
+          <b>Daily goal</b>
+          <span id="goalLabel">3 tasks completed</span>
+          <label class="goal-setting">Goal <select id="goalMode" aria-label="Daily goal type"><option value="tasks">Tasks</option><option value="focus">Focus minutes</option></select></label>
+          <label class="goal-setting">Target <input id="goalTarget" type="number" min="1" max="500" value="3" aria-label="Daily goal target"></label>
+        </div>
+      </div>
+      <div class="plant-card">
+        <svg id="plantSvg" viewBox="0 0 120 120" role="img" aria-label="Your growing focus plant">
+          <path class="plant-pot" d="M35 82h50l-7 29H42z"></path>
+          <path class="plant-soil" d="M34 82h52"></path>
+          <path class="plant-stem" id="plantStem" d="M60 82 Q60 55 60 26"></path>
+          <path class="plant-leaf" id="plantLeafLeft" d="M60 58 Q30 54 35 34 Q55 34 60 58Z"></path>
+          <path class="plant-leaf" id="plantLeafRight" d="M60 44 Q88 38 84 18 Q65 20 60 44Z"></path>
+          <circle class="plant-flower" id="plantFlower" cx="60" cy="22" r="7"></circle>
+        </svg>
+        <div><b id="plantTitle">Your focus plant</b><small id="plantCaption">Keep showing up and watch it grow.</small></div>
+      </div>
+    </div>
+    <button type="button" id="carryBtn" class="link-btn" hidden></button>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="tabTasks" data-tab="tasks" aria-selected="true" aria-controls="paneTasks">Tasks</button>
+    <button type="button" role="tab" id="tabSummary" data-tab="summary" aria-selected="false" aria-controls="paneSummary">Summary</button>
+    <button type="button" role="tab" id="tabCalendar" data-tab="calendar" aria-selected="false" aria-controls="paneCalendar">Calendar</button>
+  </nav>
+
+  <main id="views">
+
+    <section id="paneTasks" class="pane" role="tabpanel" aria-labelledby="tabTasks">
+      <div class="searchbar">
+        <input type="search" id="searchInput" placeholder="Search tasks…" aria-label="Search tasks" autocomplete="off">
+        <button type="button" id="filterToggle" class="filter-btn" aria-expanded="false" aria-controls="filterPanel"><span class="ic" data-icon="sliders"></span>Filters <span id="filterBadge" class="badge" hidden>0</span></button>
+      </div>
+
+      <div id="filterPanel" class="surface filter-panel" hidden>
+        <div class="filter-group"><span class="group-label">Status</span>
+          <div class="chips scroll" role="radiogroup" aria-label="Status" data-filter="status">
+            <button type="button" role="radio" aria-checked="true" data-value="all">All</button>
+            <button type="button" role="radio" aria-checked="false" data-value="pending"><span class="ic" data-icon="clock"></span>Pending</button>
+            <button type="button" role="radio" aria-checked="false" data-value="done"><span class="ic" data-icon="circle-check"></span>Done</button>
+          </div>
+        </div>
+        <div class="filter-group"><span class="group-label">When</span>
+          <div class="chips scroll" role="radiogroup" aria-label="When" data-filter="when">
+            <button type="button" role="radio" aria-checked="true" data-value="all">All dates</button>
+            <button type="button" role="radio" aria-checked="false" data-value="today">Today</button>
+            <button type="button" role="radio" aria-checked="false" data-value="upcoming">Upcoming</button>
+            <button type="button" role="radio" aria-checked="false" data-value="past">Past</button>
+          </div>
+        </div>
+        <div class="filter-group"><span class="group-label">Category</span>
+          <div class="chips scroll" role="radiogroup" aria-label="Category" data-filter="category">
+            <button type="button" role="radio" aria-checked="true" data-value="all">All</button>
+            <button type="button" role="radio" aria-checked="false" data-value="work"><span class="ic" data-icon="briefcase"></span>Work</button>
+            <button type="button" role="radio" aria-checked="false" data-value="study"><span class="ic" data-icon="book"></span>Study</button>
+            <button type="button" role="radio" aria-checked="false" data-value="health"><span class="ic" data-icon="heart"></span>Health</button>
+            <button type="button" role="radio" aria-checked="false" data-value="personal"><span class="ic" data-icon="home"></span>Personal</button>
+            <button type="button" role="radio" aria-checked="false" data-value="other"><span class="ic" data-icon="tag"></span>Other</button>
+          </div>
+        </div>
+        <div class="filter-group"><span class="group-label">Priority</span>
+          <div class="chips scroll" role="radiogroup" aria-label="Priority" data-filter="priority">
+            <button type="button" role="radio" aria-checked="true" data-value="all">All</button>
+            <button type="button" role="radio" aria-checked="false" data-value="high"><span class="dot dot-high"></span>High</button>
+            <button type="button" role="radio" aria-checked="false" data-value="medium"><span class="dot dot-medium"></span>Medium</button>
+            <button type="button" role="radio" aria-checked="false" data-value="low"><span class="dot dot-low"></span>Low</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="filterInfo" class="filter-info" hidden><span id="filterCount"></span><button type="button" id="clearFilters" class="link-btn">Clear filters</button></div>
+      <ul id="taskList" class="task-list"></ul>
+      <p id="emptyMsg" class="empty">No tasks yet. Tap “Add task” to plan your day.</p>
+    </section>
+
+    <section id="paneSummary" class="pane" role="tabpanel" aria-labelledby="tabSummary" hidden>
+      <div class="surface level-card">
+        <div class="level-top"><div class="level-badge" id="levelNum">1</div><div class="level-info"><b id="levelTitle">Level 1</b><span id="levelXp">0 XP</span></div></div>
+        <div class="progress"><div id="levelBar"></div></div>
+        <p id="levelNext" class="level-next"></p>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statStreak">0</b><span>Day streak</span></div>
+        <div class="stat"><b id="statBest">0</b><span>Best streak</span></div>
+        <div class="stat"><b id="statRate">0%</b><span>This week</span></div>
+      </div>
+      <div class="surface week">
+        <h2>Last 7 days</h2>
+        <p id="weekText" class="week-text"></p>
+        <div id="weekChart" class="week-chart" role="list" aria-label="Tasks in the last 7 days"></div>
+        <p class="week-legend"><span class="key key-done"></span>Done<span class="key key-open"></span>Not done</p>
+      </div>
+      <section class="surface game-panel" aria-labelledby="companionHeading">
+        <div class="feature-heading"><div><p class="eyebrow">YOUR LITTLE HELPER</p><h2 id="companionHeading">Virtual companion</h2></div><span class="feature-emoji" id="petFace" aria-hidden="true">🐱</span></div>
+        <p id="petMessage" class="feature-copy">Your companion is ready to cheer you on.</p>
+        <div class="pet-controls"><label class="lbl" for="petSelect">Choose your companion<select id="petSelect"><option value="cat">Cat 🐱</option><option value="fox">Fox 🦊</option><option value="panda">Panda 🐼</option><option value="bunny">Bunny 🐰</option></select></label><div class="pet-heart"><span>♥</span><b id="petAffection">0</b><small>friendship</small></div></div>
+      </section>
+      <section class="surface game-panel" aria-labelledby="questHeading">
+        <p class="eyebrow">SMALL STEPS, BIG WINS</p><h2 id="questHeading">Daily &amp; weekly quests</h2>
+        <div id="questList" class="quest-list" aria-live="polite"></div>
+      </section>
+      <section class="surface game-panel" aria-labelledby="gardenHeading">
+        <p class="eyebrow">GROW WITH YOUR PROGRESS</p><h2 id="gardenHeading">Productivity garden</h2>
+        <p class="feature-copy" id="gardenCaption">Every completed task helps your garden grow.</p>
+        <div id="gardenPlants" class="garden-plants" role="img" aria-label="Your productivity garden"></div>
+      </section>
+      <section class="surface game-panel" aria-labelledby="mysteryHeading">
+        <p class="eyebrow">A SURPRISE FOR YOUR EFFORT</p><h2 id="mysteryHeading">Mystery reward box</h2>
+        <div class="mystery-row"><div class="mystery-box" aria-hidden="true">🎁</div><div class="mystery-info"><b><span id="boxCount">0</span> boxes waiting</b><p id="rewardMessage" class="feature-copy">Complete quests to earn a surprise.</p></div></div>
+        <button type="button" class="feature-button" id="openReward" disabled>Open a mystery box</button>
+        <p class="inventory-line" id="rewardInventory">Your collection is waiting.</p>
+      </section>
+      <section class="surface game-panel" aria-labelledby="heatmapHeading">
+        <p class="eyebrow">CONSISTENCY OVER PERFECTION</p><h2 id="heatmapHeading">Productivity heatmap</h2>
+        <p class="feature-copy">Your last 12 weeks of activity. Darker squares mean more completed tasks.</p>
+        <div id="productivityHeatmap" class="heatmap" role="group" aria-label="Productivity activity for the last 12 weeks"></div>
+        <div class="heatmap-legend"><span>Less</span><i class="heat-0"></i><i class="heat-1"></i><i class="heat-2"></i><i class="heat-3"></i><i class="heat-4"></i><span>More</span></div>
+      </section>
+      <div class="surface badges"><h2>Badges</h2><p id="badgeCount" class="week-text"></p><div id="badgeGrid" class="badge-grid"></div></div>
+      <div class="surface backup">
+        <h2>Backup</h2>
+        <div class="actions"><button type="button" id="exportBtn" class="alt">Export</button><button type="button" id="importBtn" class="alt">Import</button></div>
+        <input type="file" id="importFile" accept="application/json" hidden>
+      </div>
+    </section>
+
+    <section id="paneCalendar" class="pane" role="tabpanel" aria-labelledby="tabCalendar" hidden>
+      <div class="surface">
+        <div class="cal-head"><button type="button" id="calPrev" class="cal-nav" aria-label="Previous month">‹</button><h2 id="calTitle"></h2><button type="button" id="calNext" class="cal-nav" aria-label="Next month">›</button></div>
+        <div id="calGrid" class="cal-grid"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<button type="button" id="fab" class="fab" aria-label="Add a task"><span class="ic" data-icon="plus"></span>Add task</button>
+
+<div id="sheet" class="overlay sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 id="sheetTitle">New task</h2>
+    <form id="sheetForm" class="sheet-form" novalidate>
+      <input type="text" id="fTitle" maxlength="120" placeholder="What do you want to do?" autocomplete="off" aria-label="Task name">
+      <div class="two">
+        <label class="lbl">Date <input type="date" id="fDate"></label>
+        <label class="lbl">Time <input type="time" id="fTime"></label>
+      </div>
+      <div class="group"><span class="group-label">Priority</span>
+        <div class="chips seg" role="radiogroup" aria-label="Priority" data-field="priority">
+          <button type="button" role="radio" aria-checked="false" data-value="high"><span class="dot dot-high"></span>High</button>
+          <button type="button" role="radio" aria-checked="true" data-value="medium"><span class="dot dot-medium"></span>Medium</button>
+          <button type="button" role="radio" aria-checked="false" data-value="low"><span class="dot dot-low"></span>Low</button>
+        </div>
+      </div>
+      <div class="group"><span class="group-label">Category</span>
+        <div class="chips scroll" role="radiogroup" aria-label="Category" data-field="category">
+          <button type="button" role="radio" aria-checked="false" data-value="work"><span class="ic" data-icon="briefcase"></span>Work</button>
+          <button type="button" role="radio" aria-checked="false" data-value="study"><span class="ic" data-icon="book"></span>Study</button>
+          <button type="button" role="radio" aria-checked="false" data-value="health"><span class="ic" data-icon="heart"></span>Health</button>
+          <button type="button" role="radio" aria-checked="true" data-value="personal"><span class="ic" data-icon="home"></span>Personal</button>
+          <button type="button" role="radio" aria-checked="false" data-value="other"><span class="ic" data-icon="tag"></span>Other</button>
+        </div>
+      </div>
+      <div class="group"><span class="group-label">Repeat</span>
+        <div class="chips seg" role="radiogroup" aria-label="Repeat" data-field="repeat">
+          <button type="button" role="radio" aria-checked="true" data-value="none">Never</button>
+          <button type="button" role="radio" aria-checked="false" data-value="daily">Daily</button>
+          <button type="button" role="radio" aria-checked="false" data-value="weekly">Weekly</button>
+        </div>
+      </div>
+      <label class="switch-row"><span><b>Alarm</b><small>Ring at the task time</small></span><input type="checkbox" id="fAlarm" class="switch"></label>
+      <label class="switch-row"><span><b>Extra task</b><small>Bonus work beyond your plan</small></span><input type="checkbox" id="fExtra" class="switch"></label>
+      <label class="lbl">Notes <textarea id="fNotes" rows="3" maxlength="500" placeholder="Optional details…"></textarea></label>
+      <div class="group"><span class="group-label">Subtasks</span><div id="fSubs"></div><button type="button" id="addSub" class="alt-btn">+ Add subtask</button></div>
+      <p id="fMsg" class="form-msg" role="alert"></p>
+      <div class="actions"><button type="button" id="fCancel" class="alt">Cancel</button><button type="submit" id="fSave">Add task</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="congrats" class="overlay" hidden>
+  <div class="card">
+    <div class="big"><span class="ic" data-icon="trophy"></span></div>
+    <h2>All tasks complete!</h2>
+    <p>You finished everything you planned. Take a bow, that is a day well done.</p>
+    <p id="congratsStreak" class="streak-note"></p>
+    <button type="button" id="closeCongrats">Thank you!</button>
+  </div>
+</div>
+
+<div id="alarmBox" class="overlay" hidden>
+  <div class="card">
+    <div class="big ring"><span class="ic" data-icon="alarm"></span></div>
+    <h2 id="alarmTitle">Time for your task</h2>
+    <p id="alarmTime"></p>
+    <div class="actions"><button type="button" id="snoozeBtn" class="alt">Snooze 5 min</button><button type="button" id="stopBtn">Stop</button></div>
+  </div>
+</div>
+
+<div id="timerBox" class="overlay" hidden>
+  <div class="card">
+    <h2 id="timerTask">Focus</h2>
+    <div class="chips seg" id="timerLen" role="radiogroup" aria-label="Session length">
+      <button type="button" role="radio" aria-checked="false" data-value="15">15 min</button>
+      <button type="button" role="radio" aria-checked="true" data-value="25">25 min</button>
+      <button type="button" role="radio" aria-checked="false" data-value="50">50 min</button>
+    </div>
+    <p id="timerClock" class="clock">25:00</p>
+    <label class="timer-option"><input type="checkbox" id="autoBreak" checked> Start a 5-minute break automatically</label>
+    <label class="timer-option"><input type="checkbox" id="ambientToggle"> Soft ambient sound</label>
+    <p id="timerPhase" class="timer-phase">Focus session</p>
+    <div class="actions"><button type="button" id="timerToggle">Start</button><button type="button" id="timerClose" class="alt">Close</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="script.js"></script>
+</body>
+</html>
